@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -6,6 +7,7 @@
 <title>VORTEX | Authentication</title>
 <style>
 * { box-sizing: border-box; }
+
 body {
     margin: 0;
     min-height: 100vh;
@@ -15,6 +17,7 @@ body {
     color: white;
     font-family: Arial, sans-serif;
 }
+
 .card {
     width: min(90%, 430px);
     padding: 35px;
@@ -23,8 +26,23 @@ body {
     border-radius: 18px;
     text-align: center;
 }
+
 h1 { letter-spacing: 5px; }
 p { color: #b6c5d9; line-height: 1.7; }
+
+input {
+    width: 100%;
+    padding: 15px;
+    margin: 12px 0;
+    background: #050914;
+    border: 1px solid #087cff;
+    border-radius: 9px;
+    color: white;
+    text-align: center;
+    font-size: 22px;
+    letter-spacing: 8px;
+}
+
 button {
     width: 100%;
     padding: 14px;
@@ -35,7 +53,8 @@ button {
     font-weight: bold;
     cursor: pointer;
 }
-#instrucoes { display: none; }
+
+#mensagem { color: #55b5ff; }
 </style>
 </head>
 <body>
@@ -43,29 +62,31 @@ button {
     <h1>VORTEX</h1>
     <p>AUTHENTICATION CENTER</p>
 
-    <div id="inicio">
-        <p>Configure sua autenticação com segurança no seu próprio dispositivo.</p>
-        <button onclick="mostrar()">CONTINUAR</button>
-    </div>
+    <p>Área de demonstração de autenticação.</p>
+    <input
+        id="codigo"
+        type="text"
+        inputmode="numeric"
+        maxlength="6"
+        placeholder="000000"
+        autocomplete="off"
+    >
 
-    <div id="instrucoes">
-        <h3>Configuração segura</h3>
-        <p>1. Utilize um aplicativo autenticador confiável.</p>
-        <p>2. Configure a autenticação diretamente na conta que você controla.</p>
-        <p>3. Nunca compartilhe sua chave secreta ou códigos de autenticação.</p>
-        <p>Sua chave deve permanecer privada.</p>
-        <button onclick="voltar()">VOLTAR</button>
-    </div>
+    <button onclick="validar()">TESTAR FORMATO</button>
+    <p id="mensagem"></p>
+    <p>Este campo é apenas demonstrativo. Não insira códigos reais de autenticação.</p>
 </div>
 
 <script>
-function mostrar() {
-    document.getElementById("inicio").style.display = "none";
-    document.getElementById("instrucoes").style.display = "block";
-}
-function voltar() {
-    document.getElementById("instrucoes").style.display = "none";
-    document.getElementById("inicio").style.display = "block";
+function validar() {
+    const codigo = document.getElementById("codigo").value;
+    const mensagem = document.getElementById("mensagem");
+
+    if (/^[0-9]{6}$/.test(codigo)) {
+        mensagem.textContent = "Formato válido para demonstração!";
+    } else {
+        mensagem.textContent = "Digite exatamente 6 números.";
+    }
 }
 </script>
 </body>
