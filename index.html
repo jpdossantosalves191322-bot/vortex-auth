@@ -16,20 +16,18 @@ body {
     font-family: Arial, sans-serif;
 }
 .card {
-    width: min(90%, 420px);
+    width: min(90%, 430px);
     padding: 35px;
     background: #0d1728;
-    border: 1px solid #174b83;
+    border: 1px solid #087cff;
     border-radius: 18px;
     text-align: center;
-    box-shadow: 0 0 35px #0066ff22;
 }
 h1 { letter-spacing: 5px; }
-p { color: #a9b8ce; line-height: 1.6; }
+p { color: #b6c5d9; line-height: 1.7; }
 button {
     width: 100%;
     padding: 14px;
-    margin-top: 15px;
     border: 0;
     border-radius: 9px;
     background: #087cff;
@@ -37,16 +35,38 @@ button {
     font-weight: bold;
     cursor: pointer;
 }
+#instrucoes { display: none; }
 </style>
 </head>
 <body>
 <div class="card">
     <h1>VORTEX</h1>
     <p>AUTHENTICATION CENTER</p>
-    <p>Configure sua autenticação com segurança no seu próprio dispositivo.</p>
-    <button onclick="alert('A configuração segura será disponibilizada nesta página.')">
-        CONTINUAR
-    </button>
+
+    <div id="inicio">
+        <p>Configure sua autenticação com segurança no seu próprio dispositivo.</p>
+        <button onclick="mostrar()">CONTINUAR</button>
+    </div>
+
+    <div id="instrucoes">
+        <h3>Configuração segura</h3>
+        <p>1. Utilize um aplicativo autenticador confiável.</p>
+        <p>2. Configure a autenticação diretamente na conta que você controla.</p>
+        <p>3. Nunca compartilhe sua chave secreta ou códigos de autenticação.</p>
+        <p>Sua chave deve permanecer privada.</p>
+        <button onclick="voltar()">VOLTAR</button>
+    </div>
 </div>
+
+<script>
+function mostrar() {
+    document.getElementById("inicio").style.display = "none";
+    document.getElementById("instrucoes").style.display = "block";
+}
+function voltar() {
+    document.getElementById("instrucoes").style.display = "none";
+    document.getElementById("inicio").style.display = "block";
+}
+</script>
 </body>
 </html>
