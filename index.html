@@ -3,91 +3,161 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>VORTEX | Authentication</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VORTEX Authentication</title>
 <style>
 * { box-sizing: border-box; }
-
 body {
-    margin: 0;
-    min-height: 100vh;
-    display: grid;
-    place-items: center;
-    background: #050914;
-    color: white;
-    font-family: Arial, sans-serif;
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: #050914;
+  color: white;
+  font-family: Arial, sans-serif;
 }
-
 .card {
-    width: min(90%, 430px);
-    padding: 35px;
-    background: #0d1728;
-    border: 1px solid #087cff;
-    border-radius: 18px;
-    text-align: center;
+  width: min(90%, 430px);
+  padding: 30px;
+  background: #0d1728;
+  border: 1px solid #087cff;
+  border-radius: 18px;
+  text-align: center;
 }
-
-h1 { letter-spacing: 5px; }
-p { color: #b6c5d9; line-height: 1.7; }
-
+h1 { letter-spacing: 6px; }
+p { color: #b6c5d9; }
+input, button {
+  width: 100%;
+  padding: 14px;
+  margin-top: 12px;
+  border-radius: 8px;
+}
 input {
-    width: 100%;
-    padding: 15px;
-    margin: 12px 0;
-    background: #050914;
-    border: 1px solid #087cff;
-    border-radius: 9px;
-    color: white;
-    text-align: center;
-    font-size: 22px;
-    letter-spacing: 8px;
+  background: #050914;
+  border: 1px solid #087cff;
+  color: white;
 }
-
 button {
-    width: 100%;
-    padding: 14px;
-    border: 0;
-    border-radius: 9px;
-    background: #087cff;
-    color: white;
-    font-weight: bold;
-    cursor: pointer;
+  border: 0;
+  background: #087cff;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
 }
-
+#codigo {
+  font-size: 36px;
+  letter-spacing: 8px;
+  margin: 22px 0 5px;
+}
 #mensagem { color: #55b5ff; }
 </style>
 </head>
 <body>
 <div class="card">
-    <h1>VORTEX</h1>
-    <p>AUTHENTICATION CENTER</p>
+  <h1>VORTEX</h1>
+  <p>AUTHENTICATION CENTER</p>
 
-    <p>Área de demonstração de autenticação.</p>
-    <input
-        id="codigo"
-        type="text"
-        inputmode="numeric"
-        maxlength="6"
-        placeholder="000000"
-        autocomplete="off"
-    >
+  <input id="chave" type="password"
+    placeholder="Cole sua chave TOTP Base32"
+    autocomplete="off">
 
-    <button onclick="validar()">TESTAR FORMATO</button>
-    <p id="mensagem"></p>
-    <p>Este campo é apenas demonstrativo. Não insira códigos reais de autenticação.</p>
+  <button onclick="gerar()">GERAR CÓDIGO</button>
+
+  <h2 id="codigo">------</h2>
+  <p id="tempo">Aguardando chave</p>
+
+  <button onclick="copiar()">COPIAR CÓDIGO</button>
+  <p id="mensagem">A chave é processada somente nesta página.</p>
+  <p>Não insira tokens do Discord ou credenciais de acesso.</p>
 </div>
 
 <script>
-function validar() {
-    const codigo = document.getElementById("codigo").value;
-    const mensagem = document.getElementById("mensagem");
+let segredo = null;
+let codigoAtual = "";
 
-    if (/^[0-9]{6}$/.test(codigo)) {
-        mensagem.textContent = "Formato válido para demonstração!";
-    } else {
-        mensagem.textContent = "Digite exatamente 6 números.";
-    }
+function decodificarBase32(texto) {
+  const alfabeto = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  let bits = "";
+
+  texto = texto.toUpperCase().replace(/[\s=-]/g, "");
+
+  if (!/^[A-Z2-7]+$/.test(texto)) {
+    throw new Error("Chave Base32 inválida.");
+  }
+
+  for (const c of texto) {
+    const valor = alfabeto.indexOf(c);
+    if (valor < 0) throw new Error("Chave inválida.");
+    bits += valor.toString(2).padStart(5, "0");
+  }
+
+  const bytes = [];
+  for (let i = 0; i + 8 <= bits.length; i += 8) {
+    bytes.push(parseInt(bits.slice(i, i + 8), 2));
+  }
+
+  if (!bytes.length) throw new Error("Chave inválida.");
+  return new Uint8Array(bytes);
 }
+
+async function gerarCodigo() {
+  const agora = Math.floor(Date.now() / 1000);
+  const contador = Math.floor(agora / 30);
+
+  const mensagem = new ArrayBuffer(8);
+  const view = new DataView(mensagem);
+  view.setUint32(4, contador, false);
+
+  const chaveCrypto = await crypto.subtle.importKey(
+    "raw", segredo,
+    { name: "HMAC", hash: "SHA-1" },
+    false, ["sign"]
+  );
+
+  const assinatura = new Uint8Array(
+    await crypto.subtle.sign("HMAC", chaveCrypto, mensagem)
+  );
+
+  const deslocamento = assinatura[19] & 15;
+  const numero = (
+    ((assinatura[deslocamento] & 127) << 24) |
+    (assinatura[deslocamento + 1] << 16) |
+    (assinatura[deslocamento + 2] << 8) |
+    assinatura[deslocamento + 3]
+  ) % 1000000;
+
+  codigoAtual = String(numero).padStart(6, "0");
+  document.getElementById("codigo").textContent = codigoAtual;
+  document.getElementById("tempo").textContent =
+    "Novo código em " + (30 - (agora % 30)) + " segundos";
+}
+
+async function gerar() {
+  try {
+    segredo = decodificarBase32(
+      document.getElementById("chave").value
+    );
+    await gerarCodigo();
+    document.getElementById("mensagem").textContent =
+      "Código gerado localmente.";
+  } catch (e) {
+    segredo = null;
+    codigoAtual = "";
+    document.getElementById("codigo").textContent = "------";
+    document.getElementById("mensagem").textContent = e.message;
+  }
+}
+
+async function copiar() {
+  if (!codigoAtual) return;
+  await navigator.clipboard.writeText(codigoAtual);
+  document.getElementById("mensagem").textContent =
+    "Código copiado!";
+}
+
+setInterval(() => {
+  if (segredo) gerarCodigo().catch(() => {});
+}, 1000);
 </script>
 </body>
 </html>
